@@ -48,7 +48,7 @@ get a simple dropdown list:
 | Action | Result |
 | --- | --- |
 | **Left-click** the launcher | Open / close the button list |
-| **Click a row** | Runs the original button's click (left or right) |
+| **Click a row** | Runs the original button's click (left, right or middle) |
 | **Hover a row** | Shows the original addon's tooltip |
 | **Drag** the launcher | Move it around the minimap edge |
 | **Ctrl + Alt + mouse wheel** over the launcher | Change opacity in 10% steps (10% – 100%) |

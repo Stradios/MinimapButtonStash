@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5
+- Middle-click (and other mouse buttons) on a row in the list is now passed to the
+  original button. Fixes addons that open their settings with a middle-click, such as
+  BuffMe.
+- Clicking outside the list with the middle mouse button now closes it.
+
 ## 1.4
 - Added support for the WoW Forever client (Interface 16001); still loads on 3.3.5a.
 - Dropdown uses `BackdropTemplate` where the client requires it (fixes `SetBackdrop`

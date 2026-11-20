@@ -227,7 +227,9 @@ local function GetRow(i)
 
     row = CreateFrame("Button", nil, menu)
     row:SetHeight(ROW_H)
-    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    -- every mouse button, so middle-click (and extra buttons) reach the original
+    -- button too; e.g. BuffMe opens its settings on MiddleButton
+    row:RegisterForClicks("AnyUp")
 
     row.hl = row:CreateTexture(nil, "HIGHLIGHT")
     row.hl:SetAllPoints()
@@ -371,7 +373,8 @@ local function CreateUI()
         self.t = (self.t or 0) + elapsed
         if self.t > 0.3 and not self:IsMouseOver(6, -6, -6, 6)
            and not launcher:IsMouseOver()
-           and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")) then
+           and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")
+                or IsMouseButtonDown("MiddleButton")) then
             self:Hide()
         end
     end)
