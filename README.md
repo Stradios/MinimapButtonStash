@@ -25,7 +25,9 @@ simple dropdown list:
 - **Leaves Blizzard's own elements alone** – zoom buttons, tracking, mail, calendar, clock,
   battleground/LFG eyes and similar are never touched.
 - **Works with minimap replacements** such as DragonUI.
-- **Movable** – drag the launcher button around the edge of the minimap.
+- **No duplicates** – addons that own two buttons (for example a LibDBIcon button and a
+  legacy `...MinimapButton` frame) are listed once.
+- **Free positioning** – drag the launcher anywhere, so it also works with square minimaps.
 - **Adjustable opacity** – see below.
 
 ## Installation
@@ -50,7 +52,7 @@ simple dropdown list:
 | **Left-click** the launcher | Open / close the button list |
 | **Click a row** | Runs the original button's click (left or right) |
 | **Hover a row** | Shows the original addon's tooltip |
-| **Drag** the launcher | Move it around the minimap edge |
+| **Drag** the launcher | Move it anywhere (position is relative to the minimap) |
 | **Ctrl + Alt + mouse wheel** over the launcher | Change opacity in 10% steps (10% – 100%) |
 | **Esc** or click elsewhere | Close the list |
 
@@ -88,7 +90,7 @@ in the tooltip, and the setting is saved between sessions.
 
 ## Saved variables
 
-`MinimapButtonStashDB` stores the launcher angle (`angle`) and opacity (`alpha`).
+`MinimapButtonStashDB` stores the launcher position (`x`, `y`) and opacity (`alpha`).
 
 ## Contributing
 

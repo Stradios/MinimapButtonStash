@@ -139,6 +139,55 @@ end
 
 local launcher, menu
 
+-- BEGIN DEDUPE
+-- Some addons own two buttons (e.g. a LibDBIcon one "Bug Tabs" and a legacy
+-- frame "BugTabsMinimapButton"). Compare names ignoring case, spaces,
+-- punctuation and "MinimapButton"/"Minimap"/"Button"/"Icon" suffixes.
+local function NormalizeName(n)
+    n = string.lower(n or "")
+    n = n:gsub("[^%w]", "")
+    local changed = true
+    while changed do
+        changed = false
+        for _, suffix in ipairs({ "minimapbutton", "minimapicon", "minimap", "button", "icon" }) do
+            if #n > #suffix and n:sub(-#suffix) == suffix then
+                n = n:sub(1, -#suffix - 1)
+                changed = true
+            end
+        end
+    end
+    return n
+end
+
+local function EntryScore(e)
+    local f = e.frame
+    local score = 0
+    if type(f.dataObject) == "table" then score = score + 4 end          -- LibDBIcon = best
+    if f.GetScript and f:GetScript("OnClick") then score = score + 2 end
+    if e.name and not string.find(e.name, "Button") then score = score + 1 end
+    return score
+end
+
+-- Returns a new list with only one entry per normalised name (best one kept).
+local function Dedupe(list)
+    local best, order = {}, {}
+    for _, e in ipairs(list) do
+        local key = NormalizeName(e.name)
+        if key == "" then key = tostring(e.frame) end
+        local cur = best[key]
+        if not cur then
+            best[key] = e
+            order[#order + 1] = key
+        elseif EntryScore(e) > EntryScore(cur) then
+            best[key] = e
+        end
+    end
+    local out = {}
+    for _, key in ipairs(order) do out[#out + 1] = best[key] end
+    return out
+end
+-- END DEDUPE
+
 -- Look at the children of `p`; for children that are not buttons themselves
 -- (e.g. Atlas keeps its button inside "AtlasButtonFrame") look one level deeper.
 local function ScanChildren(p, depth)
@@ -186,6 +235,9 @@ local function Scan()
             tc = tc,
         })
     end
+    local unique = Dedupe(entries)
+    for i = #entries, 1, -1 do entries[i] = nil end
+    for i, e in ipairs(unique) do entries[i] = e end
     table.sort(entries, function(x, y) return Lower(x.name) < Lower(y.name) end)
 end
 
@@ -306,11 +358,15 @@ end
 -- Launcher button on the minimap
 ----------------------------------------------------------------------
 local function UpdateLauncherPos()
-    local a = math.rad(DB.angle or 200)
+    if not DB.x or not DB.y then
+        -- first run, or upgrading from the old circular position: start on
+        -- the minimap's edge at the saved angle
+        local a = math.rad(DB.angle or 200)
+        local r = (Minimap:GetWidth() or 140) / 2 + 4
+        DB.x, DB.y = math.cos(a) * r, math.sin(a) * r
+    end
     launcher:ClearAllPoints()
-    -- sit on the minimap's edge whatever its size (DragonUI etc. resize it)
-    local r = (Minimap:GetWidth() or 140) / 2 + 4
-    launcher:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+    launcher:SetPoint("CENTER", Minimap, "CENTER", DB.x, DB.y)
 end
 
 local function ApplyAlpha()
@@ -328,7 +384,7 @@ local function ShowLauncherTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("Minimap Button Stash")
     GameTooltip:AddLine("Click: open the button list", 1, 1, 1)
-    GameTooltip:AddLine("Drag: move around the minimap", 0.7, 0.7, 0.7)
+    GameTooltip:AddLine("Drag: move it anywhere", 0.7, 0.7, 0.7)
     GameTooltip:AddLine("Hold Ctrl+Alt and scroll the mouse wheel to change opacity "
         .. "(more transparent or fully visible). While transparent, hovering "
         .. "restores it to full; with Ctrl+Alt held you see the real opacity.",
@@ -410,11 +466,12 @@ local function CreateUI()
 
     launcher:SetScript("OnDragStart", function(self)
         self:SetScript("OnUpdate", function()
+            -- free positioning: follow the cursor anywhere (works for square
+            -- minimaps too); the offset is relative to the minimap centre
             local mx, my = Minimap:GetCenter()
             local px, py = GetCursorPosition()
             local s = Minimap:GetEffectiveScale()
-            px, py = px / s, py / s
-            DB.angle = math.deg(math.atan2(py - my, px - mx))
+            DB.x, DB.y = px / s - mx, py / s - my
             UpdateLauncherPos()
         end)
     end)
@@ -476,7 +533,7 @@ SlashCmdList["MINIMAPBUTTONSTASH"] = function(msg)
             print(i .. ". " .. e.name .. "  (" .. (e.frame:GetName() or "unnamed") .. ")")
         end
     elseif msg == "reset" then
-        DB.angle = 200
+        DB.angle, DB.x, DB.y = 200, nil, nil
         DB.alpha = 1
         UpdateLauncherPos()
         ApplyAlpha()

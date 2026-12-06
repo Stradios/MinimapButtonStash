@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4
+- Duplicate buttons are filtered: an addon with two buttons (e.g. "Bug Tabs" and
+  "BugTabsMinimapButton") is now listed once. Suggested by ckbcowboy on CurseForge.
+- The launcher button can be dragged anywhere instead of only around a circle, so it works
+  with square minimaps. Existing positions are migrated automatically; `/mbs reset`
+  restores the default spot. Suggested by ckbcowboy on CurseForge.
+
 ## 1.3
 - Ctrl + Alt + mouse wheel over the launcher changes its opacity; hovering restores full
   opacity unless Ctrl + Alt is held. Opacity is saved.
