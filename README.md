@@ -27,6 +27,7 @@ simple dropdown list:
 - **Works with minimap replacements** such as DragonUI.
 - **No duplicates** – addons that own two buttons (for example a LibDBIcon button and a
   legacy `...MinimapButton` frame) are listed once.
+- **Two icon shapes** – round badge or rounded square (`/mbs shape`).
 - **Free positioning, locked by default** – hold **Ctrl + Alt** and drag the launcher anywhere
   (works with square minimaps too). Without the keys it cannot be dragged, so a stray click
   in combat never moves it.
@@ -74,6 +75,7 @@ in the tooltip, and the setting is saved between sessions.
 | `/mbs list` | Print every stashed button with its frame name |
 | `/mbs show` | Put all buttons back on the minimap (until `/reload`) |
 | `/mbs hide` | Stash the buttons again |
+| `/mbs shape` | Switch the launcher icon between circle and rounded square (`/mbs shape circle` or `/mbs shape square` to set one directly) |
 | `/mbs reset` | Reset launcher position and opacity |
 
 ## Troubleshooting

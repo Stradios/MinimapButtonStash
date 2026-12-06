@@ -386,11 +386,29 @@ local function ApplyAlpha()
     launcher:SetAlpha(a)
 end
 
+local ICON_PATH = {
+    circle = "Interface\\AddOns\\MinimapButtonStash\\icon",
+    square = "Interface\\AddOns\\MinimapButtonStash\\icon_square",
+}
+
+-- circle (round badge) or square (rounded square)
+local function ApplyShape()
+    if not launcher or not launcher.iconTex then return end
+    local shape = (DB.shape == "square") and "square" or "circle"
+    launcher.iconTex:SetTexture(ICON_PATH[shape])
+    if shape == "square" then
+        launcher:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    else
+        launcher:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
+    end
+end
+
 local function ShowLauncherTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("Minimap Button Stash")
     GameTooltip:AddLine("Click: open the button list", 1, 1, 1)
     GameTooltip:AddLine("Ctrl+Alt + drag: move it (locked otherwise)", 0.7, 0.7, 0.7)
+    GameTooltip:AddLine("/mbs shape: switch between circle and square icon", 0.7, 0.7, 0.7)
     GameTooltip:AddLine("Hold Ctrl+Alt and scroll the mouse wheel to change opacity "
         .. "(more transparent or fully visible). While transparent, hovering "
         .. "restores it to full; with Ctrl+Alt held you see the real opacity.",
@@ -438,7 +456,8 @@ local function CreateUI()
     -- custom round icon (transparent TGA, already has its own gold ring)
     local icon = launcher:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints(launcher)
-    icon:SetTexture("Interface\\AddOns\\MinimapButtonStash\\icon")
+    icon:SetTexture(ICON_PATH.circle)
+    launcher.iconTex = icon
 
     launcher:SetScript("OnClick", function(self)
         if menu:IsShown() then
@@ -493,6 +512,7 @@ local function CreateUI()
 
     UpdateLauncherPos()
     ApplyAlpha()
+    ApplyShape()
 end
 
 ----------------------------------------------------------------------
@@ -509,6 +529,7 @@ ev:SetScript("OnEvent", function(self, event, arg1)
         DB = MinimapButtonStashDB
         DB.angle = DB.angle or 200
         DB.alpha = DB.alpha or 1
+        DB.shape = DB.shape or "circle"
         CreateUI()
     elseif event == "PLAYER_ENTERING_WORLD" then
         acc = 4 -- scan shortly after login
@@ -539,6 +560,18 @@ SlashCmdList["MINIMAPBUTTONSTASH"] = function(msg)
         released = false
         for f in pairs(captured) do f:Hide() end
         print("|cff33ff99MBS:|r buttons stashed.")
+    elseif msg:sub(1, 5) == "shape" then
+        local arg = msg:match("^shape%s+(%a+)")
+        if arg == "circle" or arg == "round" then
+            DB.shape = "circle"
+        elseif arg == "square" then
+            DB.shape = "square"
+        else
+            -- no argument: toggle
+            DB.shape = (DB.shape == "square") and "circle" or "square"
+        end
+        ApplyShape()
+        print("|cff33ff99MBS:|r icon shape: " .. DB.shape .. "  (/mbs shape circle | square)")
     elseif msg == "list" then
         Scan()
         for i, e in ipairs(entries) do
@@ -552,6 +585,6 @@ SlashCmdList["MINIMAPBUTTONSTASH"] = function(msg)
         print("|cff33ff99MBS:|r launcher position reset.")
     else
         Scan()
-        print("|cff33ff99MBS:|r found " .. #entries .. " button(s). Commands: /mbs show | hide | reset")
+        print("|cff33ff99MBS:|r found " .. #entries .. " button(s). Commands: /mbs show | hide | list | shape | reset")
     end
 end

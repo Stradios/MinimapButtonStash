@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5
+- New icon shape option: round badge (default) or rounded square, with a matching hover
+  glow. Switch with `/mbs shape` (or `/mbs shape circle|square`); the choice is saved.
+
 ## 1.4.2
 - The launcher is now locked in place: it can only be dragged while Ctrl + Alt is held, so
   clicking it in combat can't move it by accident.
