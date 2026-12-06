@@ -75,7 +75,13 @@ local function GetIcon(f)
     for _, r in ipairs(regions) do
         if r.GetObjectType and r:GetObjectType() == "Texture" then
             local t = r:GetTexture()
-            if type(t) == "string" then
+            if type(t) == "number" then
+                -- file IDs have no name to filter on; skip the border/highlight layers
+                local layer = r.GetDrawLayer and r:GetDrawLayer()
+                if layer ~= "OVERLAY" and layer ~= "HIGHLIGHT" then
+                    return t, { r:GetTexCoord() }
+                end
+            elseif type(t) == "string" then
                 local lt = Lower(t)
                 if not lt:find("border") and not lt:find("background")
                    and not lt:find("highlight") and not lt:find("ping")
@@ -384,7 +390,7 @@ local function ShowLauncherTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("Minimap Button Stash")
     GameTooltip:AddLine("Click: open the button list", 1, 1, 1)
-    GameTooltip:AddLine("Drag: move it anywhere", 0.7, 0.7, 0.7)
+    GameTooltip:AddLine("Ctrl+Alt + drag: move it (locked otherwise)", 0.7, 0.7, 0.7)
     GameTooltip:AddLine("Hold Ctrl+Alt and scroll the mouse wheel to change opacity "
         .. "(more transparent or fully visible). While transparent, hovering "
         .. "restores it to full; with Ctrl+Alt held you see the real opacity.",
@@ -394,7 +400,10 @@ local function ShowLauncherTooltip(self)
 end
 
 local function CreateUI()
-    menu = CreateFrame("Frame", "MinimapButtonStashMenu", UIParent)
+    -- newer clients (Classic Era / Forever) need the BackdropTemplate mixin for SetBackdrop;
+    -- on 3.3.5 BackdropTemplateMixin is nil and the plain frame is used
+    menu = CreateFrame("Frame", "MinimapButtonStashMenu", UIParent,
+        BackdropTemplateMixin and "BackdropTemplate" or nil)
     menu:SetFrameStrata("DIALOG")
     menu:SetClampedToScreen(true)
     menu:SetBackdrop({
@@ -465,6 +474,9 @@ local function CreateUI()
     launcher:SetScript("OnLeave", function() GameTooltip:Hide(); ApplyAlpha() end)
 
     launcher:SetScript("OnDragStart", function(self)
+        -- locked by default: only move while Ctrl+Alt is held, so a stray click
+        -- in combat can never drag the button instead of targeting / moving
+        if not (IsControlKeyDown() and IsAltKeyDown()) then return end
         self:SetScript("OnUpdate", function()
             -- free positioning: follow the cursor anywhere (works for square
             -- minimaps too); the offset is relative to the minimap centre

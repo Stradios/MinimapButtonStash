@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.2
+- The launcher is now locked in place: it can only be dragged while Ctrl + Alt is held, so
+  clicking it in combat can't move it by accident.
+- Added WoW Forever support (`MinimapButtonStash_Forever.toc`, Interface 16001).
+- Fixed the dropdown frame on newer clients (BackdropTemplate) and icon detection when
+  textures are file IDs.
+- Added an addon-list icon.
+
 ## 1.4
 - Duplicate buttons are filtered: an addon with two buttons (e.g. "Bug Tabs" and
   "BugTabsMinimapButton") is now listed once. Suggested by ckbcowboy on CurseForge.

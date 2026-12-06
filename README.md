@@ -27,7 +27,9 @@ simple dropdown list:
 - **Works with minimap replacements** such as DragonUI.
 - **No duplicates** – addons that own two buttons (for example a LibDBIcon button and a
   legacy `...MinimapButton` frame) are listed once.
-- **Free positioning** – drag the launcher anywhere, so it also works with square minimaps.
+- **Free positioning, locked by default** – hold **Ctrl + Alt** and drag the launcher anywhere
+  (works with square minimaps too). Without the keys it cannot be dragged, so a stray click
+  in combat never moves it.
 - **Adjustable opacity** – see below.
 
 ## Installation
@@ -52,7 +54,7 @@ simple dropdown list:
 | **Left-click** the launcher | Open / close the button list |
 | **Click a row** | Runs the original button's click (left or right) |
 | **Hover a row** | Shows the original addon's tooltip |
-| **Drag** the launcher | Move it anywhere (position is relative to the minimap) |
+| **Ctrl + Alt + drag** the launcher | Move it anywhere (locked without the keys) |
 | **Ctrl + Alt + mouse wheel** over the launcher | Change opacity in 10% steps (10% – 100%) |
 | **Esc** or click elsewhere | Close the list |
 
@@ -86,6 +88,7 @@ in the tooltip, and the setting is saved between sessions.
 ## Compatibility
 
 - Built for the **3.3.5a** client (Interface `30300`).
+- **WoW Forever** (Interface `16001`) is supported through `MinimapButtonStash_Forever.toc`.
 - Uses only standard 3.3.5 API; no libraries are required.
 
 ## Saved variables
