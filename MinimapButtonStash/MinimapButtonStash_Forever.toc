@@ -2,7 +2,7 @@
 ## Title: Minimap Button Stash
 ## Notes: Collects all addon minimap buttons into a single dropdown list (icon + addon name).
 ## Author: Stradios
-## Version: 1.5
+## Version: 1.6
 ## IconTexture: Interface\AddOns\MinimapButtonStash\icon
 ## SavedVariables: MinimapButtonStashDB
 

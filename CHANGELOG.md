@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6
+- New settings box: **Ctrl + Alt + Shift + click** the launcher (or `/mbs settings`).
+  Shape, lock position, snap to minimap edge / free placement, opacity, size and a reset button.
+- *Lock position* makes the launcher immovable; *Snap to minimap edge* brings back the
+  circular placement from 1.3.
+- New size setting (50% – 200%).
+- Shorter, colour-coded tooltip with a bit of flavour text.
+- `/mbs reset` also resets size.
+
 ## 1.5
 - New icon shape option: round badge (default) or rounded square, with a matching hover
   glow. Switch with `/mbs shape` (or `/mbs shape circle|square`); the choice is saved.

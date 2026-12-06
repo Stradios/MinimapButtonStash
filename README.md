@@ -27,11 +27,15 @@ simple dropdown list:
 - **Works with minimap replacements** such as DragonUI.
 - **No duplicates** – addons that own two buttons (for example a LibDBIcon button and a
   legacy `...MinimapButton` frame) are listed once.
-- **Two icon shapes** – round badge or rounded square (`/mbs shape`).
-- **Free positioning, locked by default** – hold **Ctrl + Alt** and drag the launcher anywhere
-  (works with square minimaps too). Without the keys it cannot be dragged, so a stray click
-  in combat never moves it.
-- **Adjustable opacity** – see below.
+- **Settings box, no commands needed** – **Ctrl + Alt + Shift + click** the launcher to change
+  everything in one place (see below).
+- **Two icon shapes** – round badge or rounded square.
+- **Safe positioning** – the launcher can only be dragged while **Ctrl + Alt** is held (or not
+  at all when locked), so a stray click in combat never moves it. Place it freely (works with
+  square minimaps too) or snap it to the round minimap edge.
+- **Adjustable opacity and size.**
+- **Short, colour-coded tooltip** that tells you what each key combo does (with a little
+  flavour text).
 
 ## Installation
 
@@ -48,16 +52,33 @@ simple dropdown list:
 3. Start the game (or `/reload` if it is already running) and make sure the addon is
    enabled on the character select screen's **AddOns** list.
 
+![Launcher tooltip](screenshots/tooltip.png)
+
 ## Usage
 
 | Action | Result |
 | --- | --- |
-| **Left-click** the launcher | Open / close the button list |
 | **Click a row** | Runs the original button's click (left or right) |
 | **Hover a row** | Shows the original addon's tooltip |
-| **Ctrl + Alt + drag** the launcher | Move it anywhere (locked without the keys) |
+| **Left- or right-click** the launcher | Same thing: open / close the list |
+| **Ctrl + Alt + drag** the launcher | Move it (locked without the keys, or when *Lock position* is on) |
+| **Ctrl + Alt + Shift + click** the launcher | Open the settings box |
 | **Ctrl + Alt + mouse wheel** over the launcher | Change opacity in 10% steps (10% – 100%) |
 | **Esc** or click elsewhere | Close the list |
+
+### Settings box
+
+**Ctrl + Alt + Shift + click** the launcher (or type `/mbs settings`). It opens away from the
+screen edge, like the list, and closes with **Esc** or a click elsewhere.
+
+| Setting | What it does |
+| --- | --- |
+| **Shape** | Circle or rounded square |
+| **Lock position** | The launcher cannot be moved at all, even with Ctrl + Alt |
+| **Snap to minimap edge** | On: stays on the round edge of the minimap. Off: place it anywhere |
+| **Opacity** | 10% – 100% |
+| **Size** | 50% – 200% |
+| **Reset defaults** | Resets position, opacity and size |
 
 ### Opacity
 
@@ -76,7 +97,8 @@ in the tooltip, and the setting is saved between sessions.
 | `/mbs show` | Put all buttons back on the minimap (until `/reload`) |
 | `/mbs hide` | Stash the buttons again |
 | `/mbs shape` | Switch the launcher icon between circle and rounded square (`/mbs shape circle` or `/mbs shape square` to set one directly) |
-| `/mbs reset` | Reset launcher position and opacity |
+| `/mbs settings` | Open the settings box |
+| `/mbs reset` | Reset launcher position, opacity and size |
 
 ## Troubleshooting
 
@@ -95,7 +117,8 @@ in the tooltip, and the setting is saved between sessions.
 
 ## Saved variables
 
-`MinimapButtonStashDB` stores the launcher position (`x`, `y`) and opacity (`alpha`).
+`MinimapButtonStashDB` stores the launcher position (`x`, `y`, or `angle` when snapped), opacity (`alpha`), size (`scale`),
+shape (`shape`) and the lock / snap switches (`locked`, `snap`).
 
 ## Contributing
 

@@ -363,16 +363,50 @@ end
 ----------------------------------------------------------------------
 -- Launcher button on the minimap
 ----------------------------------------------------------------------
+local BASE_SIZE = 30
+local settings   -- settings popup (Ctrl+Alt+Shift + click), created in CreateUI
+
+local function Atan2(y, x)
+    if math.atan2 then return math.atan2(y, x) end
+    if x > 0 then return math.atan(y / x) end
+    if x < 0 then return math.atan(y / x) + (y >= 0 and math.pi or -math.pi) end
+    if y > 0 then return math.pi / 2 end
+    if y < 0 then return -math.pi / 2 end
+    return 0
+end
+
+local function EdgeRadius() return (Minimap:GetWidth() or 140) / 2 + 4 end
+
 local function UpdateLauncherPos()
-    if not DB.x or not DB.y then
-        -- first run, or upgrading from the old circular position: start on
-        -- the minimap's edge at the saved angle
+    launcher:ClearAllPoints()
+    if DB.snap then
+        -- snapped to the minimap's circular edge (like version 1.3)
         local a = math.rad(DB.angle or 200)
-        local r = (Minimap:GetWidth() or 140) / 2 + 4
+        local r = EdgeRadius()
+        launcher:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+        return
+    end
+    if not DB.x or not DB.y then
+        -- first run: start on the minimap's edge at the saved angle
+        local a = math.rad(DB.angle or 200)
+        local r = EdgeRadius()
         DB.x, DB.y = math.cos(a) * r, math.sin(a) * r
     end
-    launcher:ClearAllPoints()
     launcher:SetPoint("CENTER", Minimap, "CENTER", DB.x, DB.y)
+end
+
+-- switch between "snap to the minimap edge" and "free" without the button jumping
+local function SetSnap(on)
+    on = on and true or false
+    if on and not DB.snap then
+        if DB.x and DB.y then DB.angle = math.deg(Atan2(DB.y, DB.x)) end
+    elseif (not on) and DB.snap then
+        local a = math.rad(DB.angle or 200)
+        local r = EdgeRadius()
+        DB.x, DB.y = math.cos(a) * r, math.sin(a) * r
+    end
+    DB.snap = on
+    UpdateLauncherPos()
 end
 
 local function ApplyAlpha()
@@ -384,6 +418,12 @@ local function ApplyAlpha()
         a = 1
     end
     launcher:SetAlpha(a)
+end
+
+local function ApplyScale()
+    if not launcher then return end
+    local sc = DB.scale or 1
+    launcher:SetSize(BASE_SIZE * sc, BASE_SIZE * sc)
 end
 
 local ICON_PATH = {
@@ -403,40 +443,68 @@ local function ApplyShape()
     end
 end
 
+-- short, colour-coded hover help: one coloured key combo per feature
+local KEY_MOVE, KEY_OPACITY, KEY_SETTINGS = "|cff55ee99", "|cff66ccff", "|cffffaa33"
+
+-- a little flavour at the bottom of the tooltip (a new one each time you hover)
+local QUIPS = {
+    "Hero, you forgot your map icons. Maybe look in here?",
+    "Lost an addon button? Try in here, adventurer.",
+    "Your minimap icons are napping in here.",
+    "Psst... all the minimap clutter went this way.",
+    "All your map icons, safely stashed. You're welcome.",
+    "A tidy minimap is a tidy mind, hero.",
+    "Looking for an icon? Check the bag.",
+    "The icons were rescued from the minimap. You owe them lunch.",
+}
+local function PickQuip(self)
+    self.quip = QUIPS[math.random(#QUIPS)]
+end
+
 local function ShowLauncherTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText("Minimap Button Stash")
-    GameTooltip:AddLine("Click: open the button list", 1, 1, 1)
-    GameTooltip:AddLine("Ctrl+Alt + drag: move it (locked otherwise)", 0.7, 0.7, 0.7)
-    GameTooltip:AddLine("/mbs shape: switch between circle and square icon", 0.7, 0.7, 0.7)
-    GameTooltip:AddLine("Hold Ctrl+Alt and scroll the mouse wheel to change opacity "
-        .. "(more transparent or fully visible). While transparent, hovering "
-        .. "restores it to full; with Ctrl+Alt held you see the real opacity.",
-        0.7, 0.7, 0.7, true)
-    GameTooltip:AddLine("Opacity: " .. math.floor((DB.alpha or 1) * 100 + 0.5) .. "%", 0.4, 0.8, 1)
+    GameTooltip:SetText("Minimap Button Stash", 1, 0.82, 0)
+    GameTooltip:AddDoubleLine("Click", "Open list", 1, 1, 1, 0.8, 0.8, 0.8)
+    if DB.locked then
+        GameTooltip:AddDoubleLine(KEY_MOVE .. "Ctrl+Alt + drag|r", "Locked", 1, 1, 1, 1, 0.4, 0.4)
+    else
+        GameTooltip:AddDoubleLine(KEY_MOVE .. "Ctrl+Alt + drag|r", "Move", 1, 1, 1, 0.8, 0.8, 0.8)
+    end
+    GameTooltip:AddDoubleLine(KEY_OPACITY .. "Ctrl+Alt + scroll|r",
+        "Opacity " .. math.floor((DB.alpha or 1) * 100 + 0.5) .. "%", 1, 1, 1, 0.8, 0.8, 0.8)
+    GameTooltip:AddDoubleLine(KEY_SETTINGS .. "Ctrl+Alt+Shift + click|r", "Settings", 1, 1, 1, 0.8, 0.8, 0.8)
+    if not self.quip then PickQuip(self) end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(self.quip, 0.95, 0.8, 0.45, true)
     GameTooltip:Show()
 end
 
-local function CreateUI()
+----------------------------------------------------------------------
+-- Popups (button list + settings share one look and one placement rule)
+----------------------------------------------------------------------
+local function SetColor(tex, r, g, b, a)
+    if tex.SetColorTexture then tex:SetColorTexture(r, g, b, a) else tex:SetTexture(r, g, b, a) end
+end
+
+local function NewPopup(name)
     -- newer clients (Classic Era / Forever) need the BackdropTemplate mixin for SetBackdrop;
     -- on 3.3.5 BackdropTemplateMixin is nil and the plain frame is used
-    menu = CreateFrame("Frame", "MinimapButtonStashMenu", UIParent,
-        BackdropTemplateMixin and "BackdropTemplate" or nil)
-    menu:SetFrameStrata("DIALOG")
-    menu:SetClampedToScreen(true)
-    menu:SetBackdrop({
+    local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetFrameStrata("DIALOG")
+    f:SetClampedToScreen(true)
+    f:SetBackdrop({
         bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
         tile = true, tileSize = 16, edgeSize = 14,
         insets = { left = 3, right = 3, top = 3, bottom = 3 },
     })
-    menu:SetBackdropColor(0, 0, 0, 0.9)
-    menu:Hide()
-    tinsert(UISpecialFrames, "MinimapButtonStashMenu") -- Esc closes it
+    f:SetBackdropColor(0, 0, 0, 0.9)
+    f:Hide()
+    tinsert(UISpecialFrames, name) -- Esc closes it
 
     -- close when clicking elsewhere
-    menu:SetScript("OnShow", function(self) self.t = 0 end)
-    menu:SetScript("OnUpdate", function(self, elapsed)
+    f:SetScript("OnShow", function(self) self.t = 0 end)
+    f:SetScript("OnUpdate", function(self, elapsed)
         self.t = (self.t or 0) + elapsed
         if self.t > 0.3 and not self:IsMouseOver(6, -6, -6, 6)
            and not launcher:IsMouseOver()
@@ -444,39 +512,194 @@ local function CreateUI()
             self:Hide()
         end
     end)
+    return f
+end
+
+-- open away from the screen edge (same rule for the list and the settings)
+local function PlacePopup(f, anchor)
+    f:ClearAllPoints()
+    local x, y = anchor:GetCenter()
+    local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+    local vert = (y > sh / 2) and "TOP" or "BOTTOM"
+    local horiz = (x > sw / 2) and "RIGHT" or "LEFT"
+    local relV = (vert == "TOP") and "BOTTOM" or "TOP"
+    f:SetPoint(vert .. horiz, anchor, relV .. horiz, 0, (vert == "TOP") and -2 or 2)
+end
+
+local function ToggleMenu(anchor)
+    if menu:IsShown() then
+        menu:Hide()
+    else
+        if settings then settings:Hide() end
+        BuildMenu()
+        PlacePopup(menu, anchor)
+        menu:Show()
+    end
+end
+
+----------------------------------------------------------------------
+-- Settings popup
+----------------------------------------------------------------------
+local function MakeCheck(parent, text, x, y, onClick)
+    local cb = CreateFrame("CheckButton", nil, parent)
+    cb:SetSize(22, 22)
+    cb:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    cb:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up")
+    cb:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
+    cb:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight", "ADD")
+    cb:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    cb.text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    cb.text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+    cb.text:SetText(text)
+    cb:SetHitRectInsets(0, -(cb.text:GetStringWidth() + 6), 0, 0)
+    cb:SetScript("OnClick", onClick)
+    return cb
+end
+
+local function MakeSlider(parent, label, y, minV, maxV, step, onChange)
+    local lbl = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    lbl:SetPoint("TOPLEFT", parent, "TOPLEFT", 14, y)
+    lbl:SetText(label)
+    local val = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    val:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -14, y)
+
+    local sl = CreateFrame("Slider", nil, parent)
+    sl:SetOrientation("HORIZONTAL")
+    sl:SetSize(192, 16)
+    sl:SetPoint("TOPLEFT", parent, "TOPLEFT", 14, y - 16)
+    sl:SetMinMaxValues(minV, maxV)
+    sl:SetValueStep(step)
+    if sl.SetObeyStepOnDrag then sl:SetObeyStepOnDrag(true) end
+    local track = sl:CreateTexture(nil, "BACKGROUND")
+    SetColor(track, 0.35, 0.35, 0.35, 0.9)
+    track:SetHeight(4)
+    track:SetPoint("LEFT", sl, "LEFT", 0, 0)
+    track:SetPoint("RIGHT", sl, "RIGHT", 0, 0)
+    sl:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+    local thumb = sl:GetThumbTexture()
+    if thumb then thumb:SetSize(20, 20) end
+    sl:SetScript("OnValueChanged", function(self, v)
+        v = math.floor(v / step + 0.5) * step
+        val:SetText(v .. "%")
+        if not self.refreshing then onChange(v) end
+    end)
+    function sl:Refresh(v)
+        self.refreshing = true
+        self:SetValue(v)
+        self.refreshing = false
+        val:SetText(v .. "%")
+    end
+    return sl
+end
+
+local function RefreshSettings()
+    if not settings then return end
+    local sq = (DB.shape == "square")
+    settings.circle:SetChecked(not sq)
+    settings.square:SetChecked(sq)
+    settings.lock:SetChecked(DB.locked and true or false)
+    settings.snap:SetChecked(DB.snap and true or false)
+    settings.opacity:Refresh(math.floor((DB.alpha or 1) * 100 + 0.5))
+    settings.size:Refresh(math.floor((DB.scale or 1) * 100 + 0.5))
+end
+
+local function ResetDefaults()
+    DB.angle, DB.x, DB.y = 200, nil, nil
+    DB.alpha, DB.scale = 1, 1
+    UpdateLauncherPos()
+    ApplyAlpha()
+    ApplyScale()
+    RefreshSettings()
+end
+
+local function CreateSettings()
+    local f = NewPopup("MinimapButtonStashSettings")
+    f:SetSize(220, 246)
+    settings = f
+
+    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -11)
+    title:SetText("Minimap Button Stash")
+
+    local shapeLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    shapeLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -38)
+    shapeLbl:SetText("Shape")
+    f.circle = MakeCheck(f, "Circle", 62, -33, function()
+        DB.shape = "circle"; ApplyShape(); RefreshSettings()
+    end)
+    f.square = MakeCheck(f, "Square", 130, -33, function()
+        DB.shape = "square"; ApplyShape(); RefreshSettings()
+    end)
+
+    f.lock = MakeCheck(f, "Lock position", 10, -60, function(self)
+        DB.locked = self:GetChecked() and true or false
+    end)
+    f.snap = MakeCheck(f, "Snap to minimap edge", 10, -84, function(self)
+        SetSnap(self:GetChecked())
+    end)
+
+    f.opacity = MakeSlider(f, "Opacity", -118, 10, 100, 10, function(v)
+        DB.alpha = v / 100
+        ApplyAlpha()
+    end)
+    f.size = MakeSlider(f, "Size", -160, 50, 200, 10, function(v)
+        DB.scale = v / 100
+        ApplyScale()
+    end)
+
+    local reset = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    reset:SetSize(120, 22)
+    reset:SetPoint("BOTTOM", f, "BOTTOM", 0, 12)
+    reset:SetText("Reset defaults")
+    reset:SetScript("OnClick", ResetDefaults)
+end
+
+local function ToggleSettings(anchor)
+    if not settings then return end
+    if settings:IsShown() then
+        settings:Hide()
+    else
+        menu:Hide()
+        RefreshSettings()
+        PlacePopup(settings, anchor)
+        settings:Show()
+    end
+end
+
+----------------------------------------------------------------------
+-- Launcher
+----------------------------------------------------------------------
+local function CreateUI()
+    menu = NewPopup("MinimapButtonStashMenu")
 
     launcher = CreateFrame("Button", "MinimapButtonStashLauncher", Minimap)
-    launcher:SetSize(30, 30)
+    launcher:SetSize(BASE_SIZE, BASE_SIZE)
     launcher:SetFrameStrata("MEDIUM")
     launcher:SetFrameLevel(Minimap:GetFrameLevel() + 8)
+    -- left AND right click behave the same (accessibility / inverted mouse buttons)
     launcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     launcher:RegisterForDrag("LeftButton")
     launcher:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-    -- custom round icon (transparent TGA, already has its own gold ring)
+    -- custom icon (transparent TGA, already has its own gold frame)
     local icon = launcher:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints(launcher)
     icon:SetTexture(ICON_PATH.circle)
     launcher.iconTex = icon
 
+    CreateSettings()
+
     launcher:SetScript("OnClick", function(self)
-        if menu:IsShown() then
-            menu:Hide()
+        if IsControlKeyDown() and IsAltKeyDown() and IsShiftKeyDown() then
+            ToggleSettings(self)
         else
-            BuildMenu()
-            menu:ClearAllPoints()
-            -- open away from the screen edge
-            local x, y = self:GetCenter()
-            local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
-            local vert = (y > sh / 2) and "TOP" or "BOTTOM"
-            local horiz = (x > sw / 2) and "RIGHT" or "LEFT"
-            local relV = (vert == "TOP") and "BOTTOM" or "TOP"
-            menu:SetPoint(vert .. horiz, self, relV .. horiz, 0, (vert == "TOP") and -2 or 2)
-            menu:Show()
+            ToggleMenu(self)
         end
     end)
 
+    math.randomseed(time())
     launcher:SetScript("OnEnter", function(self)
+        PickQuip(self)
         ShowLauncherTooltip(self)
         ApplyAlpha()
     end)
@@ -488,21 +711,26 @@ local function CreateUI()
             DB.alpha = math.floor(a * 10 + 0.5) / 10
             ApplyAlpha()
             ShowLauncherTooltip(self)
+            if settings:IsShown() then RefreshSettings() end
         end
     end)
     launcher:SetScript("OnLeave", function() GameTooltip:Hide(); ApplyAlpha() end)
 
     launcher:SetScript("OnDragStart", function(self)
-        -- locked by default: only move while Ctrl+Alt is held, so a stray click
-        -- in combat can never drag the button instead of targeting / moving
+        -- never moves when locked; otherwise only while Ctrl+Alt is held, so a
+        -- stray click in combat can never drag the button instead of targeting
+        if DB.locked then return end
         if not (IsControlKeyDown() and IsAltKeyDown()) then return end
         self:SetScript("OnUpdate", function()
-            -- free positioning: follow the cursor anywhere (works for square
-            -- minimaps too); the offset is relative to the minimap centre
             local mx, my = Minimap:GetCenter()
             local px, py = GetCursorPosition()
             local s = Minimap:GetEffectiveScale()
-            DB.x, DB.y = px / s - mx, py / s - my
+            local cx, cy = px / s - mx, py / s - my
+            if DB.snap then
+                DB.angle = math.deg(Atan2(cy, cx))   -- stay on the minimap edge
+            else
+                DB.x, DB.y = cx, cy                  -- free positioning
+            end
             UpdateLauncherPos()
         end)
     end)
@@ -510,6 +738,7 @@ local function CreateUI()
         self:SetScript("OnUpdate", nil)
     end)
 
+    ApplyScale()
     UpdateLauncherPos()
     ApplyAlpha()
     ApplyShape()
@@ -530,6 +759,7 @@ ev:SetScript("OnEvent", function(self, event, arg1)
         DB.angle = DB.angle or 200
         DB.alpha = DB.alpha or 1
         DB.shape = DB.shape or "circle"
+        DB.scale = DB.scale or 1
         CreateUI()
     elseif event == "PLAYER_ENTERING_WORLD" then
         acc = 4 -- scan shortly after login
@@ -578,13 +808,12 @@ SlashCmdList["MINIMAPBUTTONSTASH"] = function(msg)
             print(i .. ". " .. e.name .. "  (" .. (e.frame:GetName() or "unnamed") .. ")")
         end
     elseif msg == "reset" then
-        DB.angle, DB.x, DB.y = 200, nil, nil
-        DB.alpha = 1
-        UpdateLauncherPos()
-        ApplyAlpha()
-        print("|cff33ff99MBS:|r launcher position reset.")
+        ResetDefaults()
+        print("|cff33ff99MBS:|r launcher position, opacity and size reset.")
+    elseif msg == "settings" or msg == "config" then
+        ToggleSettings(launcher)
     else
         Scan()
-        print("|cff33ff99MBS:|r found " .. #entries .. " button(s). Commands: /mbs show | hide | list | shape | reset")
+        print("|cff33ff99MBS:|r found " .. #entries .. " button(s). Commands: /mbs show | hide | list | shape | settings | reset")
     end
 end
