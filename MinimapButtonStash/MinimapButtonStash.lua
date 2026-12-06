@@ -457,8 +457,11 @@ local QUIPS = {
     "Looking for an icon? Check the bag.",
     "The icons were rescued from the minimap. You owe them lunch.",
 }
+pcall(function() if math.randomseed and time then math.randomseed(time()) end end)
+
 local function PickQuip(self)
-    self.quip = QUIPS[math.random(#QUIPS)]
+    local ok, q = pcall(function() return QUIPS[math.random(#QUIPS)] end)
+    self.quip = (ok and q) or QUIPS[1]
 end
 
 local function ShowLauncherTooltip(self)
@@ -687,6 +690,11 @@ local function CreateUI()
     icon:SetTexture(ICON_PATH.circle)
     launcher.iconTex = icon
 
+    -- size and position first: whatever happens further down, the button stays visible
+    ApplyScale()
+    UpdateLauncherPos()
+    ApplyShape()
+
     CreateSettings()
 
     launcher:SetScript("OnClick", function(self)
@@ -697,7 +705,6 @@ local function CreateUI()
         end
     end)
 
-    math.randomseed(time())
     launcher:SetScript("OnEnter", function(self)
         PickQuip(self)
         ShowLauncherTooltip(self)
